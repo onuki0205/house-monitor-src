@@ -1,5 +1,4 @@
 import sqlite3 from 'sqlite3';
-import { promisify } from 'util';
 
 const dbPath = process.env.DATABASE_PATH || './house-monitor.db';
 
@@ -20,15 +19,32 @@ export const initializeDbConnection = (): Promise<void> => {
   });
 };
 
-// Promisify functions
-export const dbRun = promisify((sql: string, params: any, callback: any) => 
-  db.run(sql, params, callback)
-);
-export const dbGet = promisify((sql: string, params: any, callback: any) => 
-  db.get(sql, params, callback)
-);
-export const dbAll = promisify((sql: string, params: any, callback: any) => 
-  db.all(sql, params, callback)
-);
+// Promise ラッパー
+export const dbRun = (sql: string, params: any[] = []): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function(err) {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+};
+
+export const dbGet = (sql: string, params: any[] = []): Promise<any> => {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) reject(err);
+      else resolve(row);
+    });
+  });
+};
+
+export const dbAll = (sql: string, params: any[] = []): Promise<any[]> => {
+  return new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => {
+      if (err) reject(err);
+      else resolve(rows || []);
+    });
+  });
+};
 
 export const getDb = () => db;
