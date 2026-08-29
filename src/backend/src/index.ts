@@ -1,12 +1,18 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { initializeDatabase } from './utils/initialize-db';
 
 // 環境変数を読み込む
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+// データベース初期化
+initializeDatabase().catch((err) => {
+  console.error('[FATAL] Database initialization failed:', err);
+  process.exit(1);
+});
 
 // ミドルウェア設定
 app.use(cors());
@@ -36,9 +42,20 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 });
 
 // サーバー起動
-app.listen(PORT, () => {
-  console.log(`[INFO] House Monitor API サーバー起動: http://localhost:${PORT}`);
-  console.log(`[INFO] ヘルスチェック: http://localhost:${PORT}/health`);
-});
+// データベース初期化後にサーバー起動
+async function startServer() {
+  try {
+    await initializeDatabase();
+    app.listen(PORT, () => {
+      console.log(`[INFO] House Monitor API サーバー起動: http://localhost:${PORT}`);
+      console.log(`[INFO] ヘルスチェック: http://localhost:${PORT}/health`);
+    });
+  } catch (err) {
+    console.error('[FATAL] Initialization failed:', err);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 export default app;
