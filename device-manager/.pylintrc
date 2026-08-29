@@ -1,0 +1,26 @@
+[MASTER]
+# Python バージョン
+py-version=3.11
+
+# 無視するファイル・ディレクトリ
+ignore-patterns=test_.*?py
+
+[MESSAGES CONTROL]
+# 抑制するメッセージ
+disable=
+    missing-module-docstring,
+    missing-class-docstring,
+
+[FORMAT]
+# 最大行長
+max-line-length=120
+
+# インデント
+indent-string='    '
+
+[DESIGN]
+# 関数の最大引数数
+max-args=5
+
+# 関数の最大ローカル変数
+max-locals=15

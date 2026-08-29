@@ -1,0 +1,7 @@
+[flake8]
+# 無視するエラー
+ignore = E501, W503
+# 最大行長
+max-line-length = 120
+# 除外するファイル
+exclude = venv, .git, __pycache__

@@ -1,0 +1,8 @@
+# コア依存関係
+requests==2.31.0              # REST API クライアント
+pyserial==3.5                 # Arduino シリアル通信
+RPi.GPIO==0.7.0              # Raspberry Pi GPIO 制御（RPi 実機のみ）
+
+# ロギング・ユーティリティ
+python-dotenv==1.0.0         # 環境変数管理
+pyyaml==6.0                  # YAML ファイル処理
