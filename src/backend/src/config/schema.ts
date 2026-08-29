@@ -29,14 +29,12 @@ CREATE TABLE IF NOT EXISTS device_properties (
 
 -- テーブル 3: commands
 CREATE TABLE IF NOT EXISTS commands (
-  id TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   device_id TEXT NOT NULL,
   command TEXT NOT NULL,
   parameters TEXT,
-  status TEXT NOT NULL DEFAULT 'sent' CHECK(status IN ('sent', 'success', 'failed')),
-  sent_at TEXT NOT NULL,
-  executed_at TEXT,
-  FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE
+  status TEXT DEFAULT 'pending',
+  timestamp TEXT NOT NULL
 );
 
 -- テーブル 4: ir_codes
@@ -64,7 +62,7 @@ CREATE TABLE IF NOT EXISTS settings (
 
 -- インデックス: 頻繁にクエリされるカラムに作成
 CREATE INDEX IF NOT EXISTS idx_commands_device_id ON commands(device_id);
-CREATE INDEX IF NOT EXISTS idx_commands_sent_at ON commands(sent_at);
+CREATE INDEX IF NOT EXISTS idx_commands_timestamp ON commands(timestamp);
 CREATE INDEX IF NOT EXISTS idx_device_properties_device_id ON device_properties(device_id);
 CREATE INDEX IF NOT EXISTS idx_ir_codes_device_id ON ir_codes(device_id);
 `;

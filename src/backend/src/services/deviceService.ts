@@ -1,4 +1,8 @@
-import { dbAll, dbGet, dbRun } from '../config/database';
+import { dbRun, dbGet, dbAll } from '../config/database';
+
+// database.ts から db インスタンスを取得
+import * as dbConfig from '../config/database';
+Object.assign(module.exports, dbConfig);
 
 /**
  * デバイスサービス
@@ -65,31 +69,40 @@ export async function getDeviceProperties(deviceId: string): Promise<DevicePrope
 /**
  * コマンドを送信（ログに記録）
  */
-export async function sendCommand(
+export const sendCommand = async (
   deviceId: string,
   command: string,
-  parameters?: Record<string, any>
-): Promise<{ success: boolean; command_id: string }> {
+  parameters?: any
+): Promise<any> => {
   try {
-    const commandId = `cmd-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    
-    await dbRun(
-      `INSERT INTO commands (id, device_id, command, parameters, status, sent_at)
-       VALUES (?, ?, ?, ?, 'sent', datetime('now'))`,
-      [
-        commandId,
-        deviceId,
-        command,
-        parameters ? JSON.stringify(parameters) : null
-      ]
-    );
+    const timestamp = new Date().toISOString();
+    const sql = `
+      INSERT INTO commands (device_id, command, parameters, status, timestamp)
+      VALUES (?, ?, ?, 'pending', ?)
+    `;
+    const params = [
+      deviceId,
+      command,
+      parameters ? JSON.stringify(parameters) : null,
+      timestamp
+    ];
 
-    return { success: true, command_id: commandId };
+    await dbRun(sql, params);
+
+    // シンプルな実装：ID は後で取得せず、タイムスタンプで識別
+    return {
+      success: true,
+      command_id: 'pending',  // 実際にはIDを取得できないため、pending とする
+      device_id: deviceId,
+      command,
+      status: 'pending',
+      timestamp
+    };
   } catch (err) {
-    console.error('[ERROR] Failed to send command:', err);
-    throw new Error('Failed to send command');
+    console.error('[ERROR] sendCommand:', err);
+    throw err;
   }
-}
+};
 
 /**
  * デバイスの状態を更新

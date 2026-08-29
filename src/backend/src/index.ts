@@ -1,57 +1,57 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { initializeDatabase } from './utils/initialize-db';
 import devicesRouter from './routes/devices';
 
-// 環境変数を読み込む
-dotenv.config();
-
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 
-// ミドルウェア設定
+// ミドルウェア
 app.use(cors());
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 
-// データベース初期化
-async function startServer() {
+// ヘルスチェック
+app.get('/health', (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'ok',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// ルーター統合
+app.use('/api/devices', devicesRouter);
+
+// グローバルエラーハンドラー: 404 Not Found ← ← ← 追加
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    error: 'Not Found',
+    message: 'API endpoint not found',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// グローバルエラーハンドラー: 未処理エラー ← ← ← 追加
+app.use((err: any, _req: Request, res: Response, _next: any) => {
+  console.error('[ERROR] Unhandled error:', err);
+  res.status(500).json({
+    success: false,
+    error: 'Internal Server Error',
+    message: err.message || 'An unexpected error occurred',
+    timestamp: new Date().toISOString()
+  });
+});
+
+const startServer = async () => {
   try {
     await initializeDatabase();
-    
-    // ヘルスチェックエンドポイント
-    app.get('/health', (_req, res) => {
-      res.json({
-        status: 'ok',
-        timestamp: new Date().toISOString(),
-        version: '1.0.0'
-      });
-    });
-
-    // API ルート
-    app.use('/api/devices', devicesRouter);
-
-    // エラーハンドリングミドルウェア
-    app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-      console.error('Error:', err);
-      res.status(err.status || 500).json({
-        success: false,
-        error: err.message || 'Internal Server Error',
-        timestamp: new Date().toISOString()
-      });
-    });
-
     app.listen(PORT, () => {
-      console.log(`[INFO] House Monitor API サーバー起動: http://localhost:${PORT}`);
-      console.log(`[INFO] ヘルスチェック: http://localhost:${PORT}/health`);
+      console.log(`[INFO] Server running at http://localhost:${PORT}`);
     });
   } catch (err) {
-    console.error('[FATAL] Initialization failed:', err);
+    console.error('[ERROR] Failed to start server:', err);
     process.exit(1);
   }
-}
+};
 
 startServer();
-
-export default app;

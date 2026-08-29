@@ -3,21 +3,23 @@ import {
   getAllDevices,
   getDeviceById,
   getDeviceProperties,
-  sendCommand,
-  updateDeviceStatus
+  sendCommand
 } from '../services/deviceService';
+import {
+  validateDeviceId,
+  validateControlCommand
+} from '../middleware/validation';
 
 const router = Router();
 
 /**
  * GET /api/devices
- * デバイス一覧を取得
+ * 全デバイスの一覧を返す
  */
 router.get('/', async (_req: Request, res: Response): Promise<any> => {
   try {
     const devices = await getAllDevices();
-
-    res.json({
+    return res.status(200).json({
       success: true,
       data: devices,
       timestamp: new Date().toISOString()
@@ -27,7 +29,7 @@ router.get('/', async (_req: Request, res: Response): Promise<any> => {
     res.status(500).json({
       success: false,
       error: 'Internal Server Error',
-      message: err.message || 'Failed to retrieve devices',
+      message: 'Failed to retrieve devices',
       timestamp: new Date().toISOString()
     });
   }
@@ -35,14 +37,25 @@ router.get('/', async (_req: Request, res: Response): Promise<any> => {
 
 /**
  * GET /api/devices/:id
- * デバイス詳細を取得
+ * 指定したデバイスの詳細情報を返す
  */
 router.get('/:id', async (req: Request, res: Response): Promise<any> => {
   const { id } = req.params;
 
+  // ID バリデーション
+  const idValidation = validateDeviceId(id);
+  if (!idValidation.isValid) {
+    return res.status(400).json({
+      success: false,
+      error: 'Bad Request',
+      message: 'Invalid device id',
+      details: idValidation.errors,
+      timestamp: new Date().toISOString()
+    });
+  }
+
   try {
     const device = await getDeviceById(id);
-
     if (!device) {
       return res.status(404).json({
         success: false,
@@ -52,18 +65,15 @@ router.get('/:id', async (req: Request, res: Response): Promise<any> => {
       });
     }
 
-    // デバイスのプロパティも取得
+    // properties を取得
     const properties = await getDeviceProperties(id);
-    const propertiesMap: Record<string, any> = {};
-    properties.forEach((prop) => {
-      propertiesMap[prop.key] = prop.value;
-    });
+    const propertiesMap = new Map(properties.map((p: any) => [p.key, p.value]));
 
-    res.json({
+    return res.status(200).json({
       success: true,
       data: {
         ...device,
-        properties: propertiesMap
+        properties: Object.fromEntries(propertiesMap)
       },
       timestamp: new Date().toISOString()
     });
@@ -72,7 +82,7 @@ router.get('/:id', async (req: Request, res: Response): Promise<any> => {
     res.status(500).json({
       success: false,
       error: 'Internal Server Error',
-      message: err.message || 'Failed to retrieve device',
+      message: 'Failed to retrieve device',
       timestamp: new Date().toISOString()
     });
   }
@@ -84,19 +94,33 @@ router.get('/:id', async (req: Request, res: Response): Promise<any> => {
  */
 router.post('/:id/control', async (req: Request, res: Response): Promise<any> => {
   const { id } = req.params;
-  const { command, value } = req.body;
+  const body = req.body;
+
+  // ID バリデーション
+  const idValidation = validateDeviceId(id);
+  if (!idValidation.isValid) {
+    return res.status(400).json({
+      success: false,
+      error: 'Bad Request',
+      message: 'Invalid device id',
+      details: idValidation.errors,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  // リクエストボディバリデーション
+  const bodyValidation = validateControlCommand(body);
+  if (!bodyValidation.isValid) {
+    return res.status(400).json({
+      success: false,
+      error: 'Bad Request',
+      message: 'Invalid request body',
+      details: bodyValidation.errors,
+      timestamp: new Date().toISOString()
+    });
+  }
 
   try {
-    // バリデーション
-    if (!command) {
-      return res.status(400).json({
-        success: false,
-        error: 'Bad Request',
-        message: 'Missing required field: command',
-        timestamp: new Date().toISOString()
-      });
-    }
-
     // デバイス存在確認
     const device = await getDeviceById(id);
     if (!device) {
@@ -109,24 +133,14 @@ router.post('/:id/control', async (req: Request, res: Response): Promise<any> =>
     }
 
     // コマンド送信
-    const parameters = value ? { value } : {};
-    const result = await sendCommand(id, command, parameters);
+    const result = await sendCommand(id, body.command, {
+      value: body.value,
+      delay: body.delay
+    });
 
-    // デバイス状態を更新（例：on コマンド → status を 'on' に）
-    if (command === 'on' || command === 'off') {
-      await updateDeviceStatus(id, command);
-    }
-
-    res.json({
+    return res.status(200).json({
       success: true,
-      data: {
-        device_id: id,
-        command,
-        ...(value && { value }),
-        command_id: result.command_id,
-        status: 'sent',
-        timestamp: new Date().toISOString()
-      },
+      data: result,
       timestamp: new Date().toISOString()
     });
   } catch (err: any) {
@@ -134,7 +148,7 @@ router.post('/:id/control', async (req: Request, res: Response): Promise<any> =>
     res.status(500).json({
       success: false,
       error: 'Internal Server Error',
-      message: err.message || 'Failed to send command',
+      message: 'Failed to send command',
       timestamp: new Date().toISOString()
     });
   }
