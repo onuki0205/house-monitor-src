@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # デバイスマネージャー（テスト用）
+  device-manager:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - BUILDKIT_INLINE_CACHE=1
+    
+    container_name: house-monitor-device-manager
+    
+    # ボリュームマウント
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+      - ./tests:/app/tests
+    
+    # 環境変数
+    environment:
+      PYTHONUNBUFFERED: 1
+      PYTHONDONTWRITEBYTECODE: 1
+      LOG_LEVEL: DEBUG
+    
+    # 作業ディレクトリ
+    working_dir: /app
+    
+    # テスト実行コマンド（オーバーライド可能）
+    command: python -m pytest src/tests/ -v --tb=short
+    
+    # ネットワーク
+    networks:
+      - house-monitor-net
+
+networks:
+  house-monitor-net:
+    driver: bridge
