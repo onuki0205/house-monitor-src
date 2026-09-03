@@ -6,9 +6,8 @@ GPIO経由でリレーを制御し、デジタル出力（ON/OFF）を実装
 
 import logging
 import time
-from typing import Optional
-from src.devices.gpio import GPIO, get_gpio
-from src.config import config
+
+from src.devices.gpio import GPIO
 
 logger = logging.getLogger(__name__)
 
