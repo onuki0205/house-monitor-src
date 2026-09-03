@@ -1,0 +1,79 @@
+{
+  "ac": {
+    "device_name": "エアコン (Fujitsu ACXA75C17430)",
+    "protocol": "IR",
+    "category": "climate",
+    "enabled": true,
+    "status": "OK",
+    "signals": {
+      "cool_26": {
+        "code": "0xAE5D01FE",
+        "bits": 32,
+        "format": "NEC",
+        "description": "冷房 26℃"
+      },
+      "cool_24": {
+        "code": "0xAE5D21DE",
+        "bits": 32,
+        "format": "NEC",
+        "description": "冷房 24℃"
+      },
+      "warm_20": {
+        "code": "0xAE5D41BE",
+        "bits": 32,
+        "format": "NEC",
+        "description": "暖房 20℃"
+      },
+      "off": {
+        "code": "0xAE5D61FE",
+        "bits": 32,
+        "format": "NEC",
+        "description": "電源 OFF"
+      }
+    }
+  },
+  
+  "ceiling": {
+    "device_name": "シーリングライト",
+    "protocol": "RF",
+    "category": "lighting",
+    "enabled": false,
+    "status": "PENDING_IMPLEMENTATION",
+    "note": "RF 周波数・フォーマット調査待機中",
+    "signals": {
+      "on": {
+        "code": "0b00000000",
+        "format": "Unknown",
+        "frequency": 433000000,
+        "description": "電源 ON（実装予定）"
+      },
+      "off": {
+        "code": "0b00000000",
+        "format": "Unknown",
+        "frequency": 433000000,
+        "description": "電源 OFF（実装予定）"
+      }
+    }
+  },
+  
+  "pc": {
+    "device_name": "PC (リレー経由起動)",
+    "protocol": "GPIO",
+    "category": "computer",
+    "enabled": true,
+    "status": "OK",
+    "gpio_pin": 17,
+    "signals": {
+      "power_on": {
+        "state": "HIGH",
+        "duration": 1.0,
+        "description": "電源 ON（1秒）"
+      },
+      "power_off": {
+        "state": "LOW",
+        "duration": 3.0,
+        "description": "電源 OFF（3秒長押し）"
+      }
+    }
+  }
+}
